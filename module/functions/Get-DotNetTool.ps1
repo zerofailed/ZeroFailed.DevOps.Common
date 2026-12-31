@@ -68,12 +68,17 @@ function Get-DotNetTool
         "toolpath" { $scopeArg = @("--tool-path", $ToolPath) }
     }
 
+    $toolList = _runDotNetToolList $scopeArg
+    if ($LASTEXITCODE -ne 0) {
+        throw "'dotnet tool list' returned a non-zero exit code ($LASTEXITCODE) - check previous output"
+    }
+
     # Parse the output from the dotnet cli to check whether the tool is already installed:
     #  - Skip first 2 'header' lines of output
     #  - The output is not tab delimited, so convert the whitespace between columns to a comma
     #  - Convert the now CSV-formatted output into an object
     #  - Match the specified tool name
-    $existingInstall = _runDotNetToolList $scopeArg |
+    $existingInstall = $toolList |
                             Select-Object -Skip 2 |
                             ForEach-Object { $_ -ireplace "\s+","," } |
                             ConvertFrom-Csv -Header name,version,commands |
